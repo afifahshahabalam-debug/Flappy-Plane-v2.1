@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flappy Plane Simulator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Top bar: connection status, current player, mute button -->
+<header id="topbar">
+  <span id="netStatus" class="net offline"><span class="dot"></span><span id="netText">offline</span></span>
+  <button id="userChip" class="chip hidden"></button>
+  <button id="muteBtn" class="chip">Sound: On</button>
+</header>
+
+<main id="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="screen-home" class="screen active">
+    <canvas id="homeCanvas" width="480" height="200"></canvas>
+    <h1>Flappy Plane</h1>
+    <p class="tagline">Simulator</p>
+    <div class="menu">
+      <button class="btn primary" id="btnSingle">Single Player</button>
+      <button class="btn primary" id="btnMulti">Find Match (2 Players)</button>
+      <button class="btn" id="btnLeaderboard">Leaderboard</button>
+      <button class="btn" id="btnProfile">Profile &amp; History</button>
+      <button class="btn ghost" id="btnSwitch">Switch player</button>
+    </div>
+    <footer class="team">
+      <div id="courseLine"></div>
+      <div id="teamFooter"></div>
+      <div class="member"><a href="/dsa-demo" class="dsa-link">DSA Showcase (for the viva)</a></div>
+    </footer>
+  </section>
+
+  <!-- ============ REGISTER ============ -->
+  <section id="screen-register" class="screen">
+    <h2>Pick your pilot name</h2>
+    <div class="card">
+      <label for="regName">Username (3-16 letters, digits or _)</label>
+      <input id="regName" maxlength="16" autocomplete="off" placeholder="e.g. SkyPilot_7">
+      <p id="regError" class="error"></p>
+      <button class="btn primary" id="btnRegister">Register</button>
+      <button class="btn" id="btnContinue">I'm already registered</button>
+      <button class="btn ghost" id="btnRegBack">Back</button>
+    </div>
+  </section>
+
+  <!-- ============ SINGLE PLAYER ============ -->
+  <section id="screen-single" class="screen">
+    <h2>Single Player</h2>
+    <div class="card center">
+      <p>Pilot: <strong id="singleUser"></strong></p>
+      <p>Your best score: <strong id="singleBest">0</strong></p>
+      <ul class="howto">
+        <li>Tap, click or press <b>Space</b> to climb</li>
+        <li>Fly through the gaps in the towers</li>
+        <li>Do not touch a tower, the ground or the ceiling</li>
+        <li>The game gets faster as your score grows</li>
+      </ul>
+      <button class="btn primary" id="btnStartSingle">Take off</button>
+      <button class="btn ghost" id="btnSingleBack">Back</button>
+    </div>
+  </section>
+
+  <!-- ============ FIND MATCH ============ -->
+  <section id="screen-match" class="screen">
+    <h2>Find Match</h2>
+    <div class="card center">
+      <div class="spinner"></div>
+      <p id="matchStatus">Searching for an opponent...</p>
+      <p id="matchQueue" class="hint"></p>
+      <button class="btn" id="btnCancelMatch">Cancel</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME (used by both modes) ============ -->
+  <section id="screen-game" class="screen">
+    <div id="gameWrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="hud" class="hud"><span id="hudLeft"></span><span id="hudRight"></span></div>
+      <div id="countdown" class="countdown hidden"></div>
+      <div id="gameMsg" class="game-msg"></div>
+    </div>
+    <button class="btn small ghost" id="btnQuit">Quit</button>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="screen-result" class="screen">
+    <h2 id="resTitle">Game Over</h2>
+    <p id="resSub" class="hint"></p>
+    <div id="resStats" class="card"></div>
+    <div id="resButtons" class="menu"></div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="screen-leaderboard" class="screen">
+    <h2>Leaderboard</h2>
+    <div class="tabs" id="lbBoardTabs">
+      <button data-board="global" class="active">Global</button>
+      <button data-board="multiplayer">Multiplayer</button>
+    </div>
+    <div class="tabs small" id="lbSortTabs"></div>
+    <div class="search-row">
+      <input id="lbSearch" placeholder="Search player name..." autocomplete="off">
+      <button class="btn small" id="lbMyRank">My rank</button>
+    </div>
+    <div id="lbRankBanner" class="banner hidden"></div>
+    <div class="table-wrap">
+      <table class="lb-table">
+        <thead><tr><th>#</th><th>Player</th><th id="lbScoreHead">Best score</th></tr></thead>
+        <tbody id="lbBody"></tbody>
+      </table>
+      <p id="lbEmpty" class="hint hidden">Nobody here yet.</p>
+    </div>
+    <div id="lbExtras" class="card">
+      <h3>Top 5 <span class="hint">(priority queue)</span></h3>
+      <p id="lbTop5" class="hint"></p>
+      <h3>Score distribution <span class="hint">(counting / bucket sort)</span></h3>
+      <div id="distChart" class="dist"></div>
+      <p id="distInfo" class="hint"></p>
+    </div>
+    <button class="btn ghost" id="btnLbBack">Back</button>
+  </section>
+
+  <!-- ============ PROFILE / HISTORY ============ -->
+  <section id="screen-profile" class="screen">
+    <h2 id="profName">Profile</h2>
+    <div class="stat-grid">
+      <div class="stat"><span id="profBest">0</span><small>Best score</small></div>
+      <div class="stat"><span id="profGames">0</span><small>Games played</small></div>
+      <div class="stat"><span id="profWins">0</span><small>Wins</small></div>
+      <div class="stat"><span id="profLosses">0</span><small>Losses</small></div>
+    </div>
+    <p id="profWinRate" class="hint"></p>
+    <h3>Match history</h3>
+    <div id="histCard" class="card"></div>
+    <div class="row">
+      <button class="btn small" id="histPrev">Previous</button>
+      <span id="histPos" class="hint"></span>
+      <button class="btn small" id="histNext">Next</button>
+    </div>
+    <p class="hint">Previous = newer match &middot; Next = older match</p>
+    <button class="btn ghost" id="btnProfBack">Back</button>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/api.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/screens.js"></script>
+</body>
+</html>

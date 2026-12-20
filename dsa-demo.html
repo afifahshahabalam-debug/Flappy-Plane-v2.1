@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA Showcase - Flappy Plane</title>
+<style>
+  :root { --ink:#1d2b3a; --muted:#5d6f82; --accent:#ff7a2f; --line:#dbe4ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#eef4f9; }
+  header { background:#1f3b57; color:#fff; padding:14px 18px; display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; }
+  header h1 { font-size:20px; margin:0; }
+  header a { color:#ffd9bf; }
+  header label { font-size:13px; margin-left:auto; }
+  main { max-width:1100px; margin:0 auto; padding:16px; display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+  section { background:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  section.wide { grid-column:1 / -1; }
+  h2 { font-size:16px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size:13px; background:#f4f7fa; border:1px solid var(--line); border-radius:8px; padding:8px 10px; word-break:break-word; margin:0 0 10px; }
+  .boxes { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:40px; }
+  .box { border:2px solid var(--ink); border-radius:8px; padding:6px 10px; font-weight:700; font-size:13px; background:#fff7ef; }
+  .box small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+  .arrow { color:var(--muted); }
+  .empty { color:var(--muted); font-style:italic; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; }
+  .scroll { max-height:260px; overflow:auto; }
+  .dist { display:flex; align-items:flex-end; gap:4px; height:130px; overflow-x:auto; }
+  .dist .bar { flex:0 0 36px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:10px; color:var(--muted); }
+  .dist .fill { width:100%; background:var(--accent); border-radius:4px 4px 0 0; min-height:2px; }
+  .tool { display:flex; gap:6px; margin-top:8px; }
+  .tool input { flex:1; padding:7px 9px; border:1px solid #b8c7d4; border-radius:8px; font-size:14px; }
+  .tool button { padding:7px 12px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; }
+  .result { margin-top:8px; font-size:13px; min-height:1.3em; }
+  .stat { font-size:13px; color:var(--muted); margin-top:6px; }
+  #status { font-size:12px; color:#bcd; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DSA Showcase</h1>
+  <a href="/">&larr; back to the game</a>
+  <span id="status">loading...</span>
+  <label><input type="checkbox" id="pause"> pause live updates</label>
+</header>
+
+<main>
+
+  <section>
+    <h2>1. Matchmaking waiting room</h2>
+    <p class="sub">CircularQueue (hand-written) - Enqueue / Dequeue O(1), Remove O(n). Press "Find Match" in the game to see a player appear here.</p>
+    <p class="mono" id="queueDisplay">...</p>
+    <div class="boxes" id="queueBoxes"></div>
+    <p class="stat" id="activeMatches"></p>
+  </section>
+
+  <section>
+    <h2>2. Priority queue - Top 10</h2>
+    <p class="sub">LeaderboardPriorityQueue (hand-written) - highest score = highest priority. Ordered insertion in Enqueue, O(n).</p>
+    <p class="mono" id="pqDisplay">...</p>
+    <div class="boxes" id="pqBoxes"></div>
+  </section>
+
+  <section>
+    <h2>3. Recent matches</h2>
+    <p class="sub">RecentEventsStack (hand-written) - Push / Pop / Peek, newest match on top.</p>
+    <p class="mono" id="stackDisplay">...</p>
+    <div class="boxes" id="stackBoxes"></div>
+  </section>
+
+  <section>
+    <h2>4. Sorted leaderboard</h2>
+    <p class="sub">Kept sorted with insertion sort (O(n) per new score). "My rank" and the box below use binary search (O(log n)).</p>
+    <div class="scroll">
+      <table><thead><tr><th>Rank</th><th>Player</th><th>Best score</th></tr></thead><tbody id="sortedBody"></tbody></table>
+    </div>
+    <div class="tool">
+      <input id="rankName" placeholder="username for binary-search rank">
+      <button id="rankBtn">Find rank</button>
+    </div>
+    <div class="result" id="rankResult"></div>
+  </section>
+
+  <section>
+    <h2>5. Score distribution</h2>
+    <p class="sub">Counting sort / bucket sort over every single-player game - O(n + k).</p>
+    <div class="dist" id="distChart"></div>
+    <p class="stat" id="distInfo"></p>
+  </section>
+
+  <section>
+    <h2>6. Partial name search</h2>
+    <p class="sub">Linear search - checks every player once, O(n). Matches any part of the name, ignoring case.</p>
+    <div class="tool">
+      <input id="searchText" placeholder="type part of a name">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="result" id="searchResult"></div>
+  </section>
+
+  <section class="wide">
+    <h2>Where every algorithm is used</h2>
+    <p class="sub">Handy table for the viva.</p>
+    <div class="scroll" style="max-height:none">
+    <table>
+      <thead><tr><th>Algorithm / structure</th><th>File in /DSA</th><th>Used for</th><th>Time</th></tr></thead>
+      <tbody>
+        <tr><td>Circular queue</td><td>CircularQueue.cs</td><td>Matchmaking waiting room (Find Match, Cancel)</td><td>Enqueue/Dequeue O(1)</td></tr>
+        <tr><td>Priority queue</td><td>LeaderboardPriorityQueue.cs</td><td>Top-N players (GET /api/leaderboard/top)</td><td>Enqueue O(n), Peek O(1)</td></tr>
+        <tr><td>Stack</td><td>RecentEventsStack.cs</td><td>Recent matches panel</td><td>Push/Pop O(1)</td></tr>
+        <tr><td>Doubly linked list</td><td>DoublyLinkedList.cs</td><td>Match history Previous / Next</td><td>Insert O(1), GetNodeAt O(n)</td></tr>
+        <tr><td>Merge sort</td><td>MergeSort.cs</td><td>Global leaderboard by score</td><td>O(n log n)</td></tr>
+        <tr><td>Quick sort (rightmost pivot)</td><td>QuickSort.cs</td><td>Multiplayer leaderboard by wins</td><td>avg O(n log n), worst O(n&sup2;)</td></tr>
+        <tr><td>Insertion sort</td><td>InsertionSort.cs</td><td>Insert a new best score into the sorted leaderboard</td><td>O(n) per insert</td></tr>
+        <tr><td>Bubble sort</td><td>SimpleSorts.cs</td><td>Global board "sort by name"</td><td>O(n&sup2;)</td></tr>
+        <tr><td>Selection sort</td><td>SimpleSorts.cs</td><td>Multiplayer board "sort by name"</td><td>O(n&sup2;)</td></tr>
+        <tr><td>Counting / bucket sort</td><td>CountingSort.cs</td><td>Score distribution chart, min / median / max</td><td>O(n + k)</td></tr>
+        <tr><td>Binary search (iterative + recursive)</td><td>BinarySearch.cs</td><td>"My rank" (iterative: global, recursive: multiplayer)</td><td>O(log n)</td></tr>
+        <tr><td>Linear search</td><td>LinearSearch.cs</td><td>Name search box</td><td>O(n)</td></tr>
+        <tr><td>Dictionary / List (built-in)</td><td>PlayerRepository.cs</td><td>Player lookup by username</td><td>O(1) lookup</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  // Build a row of boxes from a list. getText / getSmall say what to print in each box.
+  function drawBoxes(container, items, getText, getSmall, emptyText) {
+    container.innerHTML = '';
+    if (items.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'empty';
+      empty.textContent = emptyText;
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach((item, i) => {
+      if (i > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.textContent = '\u2192';
+        container.appendChild(arrow);
+      }
+      const box = document.createElement('div');
+      box.className = 'box';
+      box.textContent = getText(item);
+      const small = getSmall(item, i);
+      if (small) {
+        const s = document.createElement('small');
+        s.textContent = small;
+        box.appendChild(s);
+      }
+      container.appendChild(box);
+    });
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch('/api/dsa/state');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const s = await response.json();
+      render(s);
+      $('status').textContent = 'live - updated ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      $('status').textContent = 'cannot reach the server (' + e.message + ')';
+    }
+  }
+
+  function render(s) {
+    // 1. waiting room
+    $('queueDisplay').textContent = s.waitingRoom.display;
+    drawBoxes($('queueBoxes'), s.waitingRoom.items, (name) => name,
+      (name, i) => (i === 0 ? 'front' : (i === s.waitingRoom.items.length - 1 ? 'back' : '')),
+      'nobody is waiting');
+    $('activeMatches').textContent = 'Matches running right now: ' + s.activeMatches;
+
+    // 2. priority queue
+    $('pqDisplay').textContent = s.priorityQueue.display;
+    drawBoxes($('pqBoxes'), s.priorityQueue.items, (e) => e.username, (e) => e.score + ' pts', 'no scores yet');
+
+    // 3. stack
+    $('stackDisplay').textContent = s.recentMatchesStack.display;
+    drawBoxes($('stackBoxes'), s.recentMatchesStack.items,
+      (m) => m.player1 + ' ' + m.score1 + '-' + m.score2 + ' ' + m.player2,
+      (m, i) => (i === 0 ? 'top' : ''), 'no matches yet');
+
+    // 4. sorted leaderboard
+    const body = $('sortedBody');
+    body.innerHTML = '';
+    for (const row of s.sortedLeaderboard) {
+      const tr = document.createElement('tr');
+      for (const text of [row.rank, row.username, row.score]) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+
+    // 5. distribution
+    const d = s.distribution;
+    const chart = $('distChart');
+    chart.innerHTML = '';
+    const max = Math.max(1, ...d.buckets.map((b) => b.count));
+    for (const b of d.buckets) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const count = document.createElement('span');
+      count.textContent = b.count;
+      const fill = document.createElement('div');
+      fill.className = 'fill';
+      fill.style.height = Math.round((b.count / max) * 85) + '%';
+      const label = document.createElement('span');
+      label.textContent = b.label;
+      bar.append(count, fill, label);
+      chart.appendChild(bar);
+    }
+    $('distInfo').textContent = d.totalGames === 0
+      ? 'No games played yet.'
+      : 'Games: ' + d.totalGames + ' - lowest ' + d.min + ' - median ' + d.median + ' - highest ' + d.max + ' (bucket size ' + d.bucketSize + ')';
+  }
+
+  // ---- little interactive demos ----
+  $('rankBtn').onclick = async () => {
+    const name = $('rankName').value.trim();
+    if (!name) return;
+    const out = $('rankResult');
+    try {
+      const r = await fetch('/api/leaderboard/rank/' + encodeURIComponent(name) + '?board=global');
+      if (!r.ok) { out.textContent = 'Player not found.'; return; }
+      const data = await r.json();
+      out.textContent = data.rank
+        ? data.username + ' is rank #' + data.rank + ' of ' + data.totalPlayers + ' (score ' + data.score + ') - found by binary search.'
+        : data.username + ' has no score yet, so is not on the board.';
+    } catch (e) { out.textContent = 'Error: ' + e.message; }
+  };
+
+  $('searchBtn').onclick = async () => {
+    const q = $('searchText').value.trim();
+    const out = $('searchResult');
+    try {
+      const r = await fetch('/api/players/search?q=' + encodeURIComponent(q));
+      const list = await r.json();
+      out.textContent = list.length === 0
+        ? 'No player matches "' + q + '".'
+        : list.length + ' match(es): ' + list.map((p) => p.username).join(', ');
+    } catch (e) { out.textContent = 'Error: ' + e.message; }
+  };
+
+  // ---- live updates: poll every 1.5 s, and refresh at once when the server says the leaderboard changed ----
+  setInterval(() => { if (!$('pause').checked) refresh(); }, 1500);
+  refresh();
+
+  try {
+    const connection = new signalR.HubConnectionBuilder().withUrl('/gamehub').withAutomaticReconnect().build();
+    connection.on('LeaderboardChanged', () => { if (!$('pause').checked) refresh(); });
+    connection.start().catch(() => { /* polling still works */ });
+  } catch (e) { /* SignalR script not loaded: polling only */ }
+</script>
+</body>
+</html>
